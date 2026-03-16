@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuizVerse</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@700&family=Righteous&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#faf8ff;
+  --surface:#ffffff;
+  --card:#ffffff;
+  --border:#ede9ff;
+  --border-hover:#c4b8ff;
+  --v1:#7c3aed;
+  --v2:#a855f7;
+  --v3:#ec4899;
+  --v4:#f97316;
+  --v5:#06b6d4;
+  --grad:linear-gradient(135deg,var(--v1),var(--v2),var(--v3));
+  --grad2:linear-gradient(135deg,var(--v2),var(--v3),var(--v4));
+  --accent-light:rgba(124,58,237,.08);
+  --accent-border:rgba(124,58,237,.22);
+  --text:#1e1b2e;
+  --muted:#8b85a7;
+  --subtle:#f3f0ff;
+  --correct:#059669;
+  --correct-bg:#ecfdf5;
+  --correct-border:#a7f3d0;
+  --wrong:#dc2626;
+  --wrong-bg:#fef2f2;
+  --wrong-border:#fecaca;
+  --r:14px;
+  --rs:10px;
+  --sh:0 4px 20px rgba(124,58,237,.12),0 1px 4px rgba(0,0,0,.05);
+  --sh-hover:0 10px 36px rgba(124,58,237,.2),0 2px 8px rgba(0,0,0,.06);
+  --sh-sm:0 1px 4px rgba(124,58,237,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── Animated gradient orbs background ── */
+.bg-layer{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+}
+.bg-layer::before{
+  content:'';position:absolute;width:600px;height:600px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(168,85,247,.13) 0%,transparent 70%);
+  top:-150px;left:-150px;
+  animation:orbFloat1 12s ease-in-out infinite;
+}
+.bg-layer::after{
+  content:'';position:absolute;width:500px;height:500px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(236,72,153,.10) 0%,transparent 70%);
+  bottom:-100px;right:-100px;
+  animation:orbFloat2 15s ease-in-out infinite;
+}
+.bg-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(124,58,237,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.035) 1px,transparent 1px);
+  background-size:44px 44px;
+}
+
+#app{position:relative;z-index:1;max-width:730px;margin:0 auto;padding:44px 20px 80px;}
+
+/* ══════════════════════════════
+   HEADER / LOGO
+══════════════════════════════ */
+header{text-align:center;margin-bottom:52px;animation:heroIn .8s cubic-bezier(.22,1,.36,1) both;}
+
+.logo-wrap{display:inline-block;position:relative;margin-bottom:4px;}
+
+/* Fancy animated gradient title */
+.logo{
+  font-family:'Righteous',cursive;
+  font-size:clamp(3rem,8vw,5rem);
+  letter-spacing:-1px;
+  line-height:1;
+  background:linear-gradient(120deg,#7c3aed 0%,#a855f7 25%,#ec4899 55%,#f97316 80%,#7c3aed 100%);
+  background-size:250% auto;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:shimmer 4s linear infinite;
+  display:inline-block;
+  filter:drop-shadow(0 2px 24px rgba(168,85,247,.35));
+}
+
+/* Sparkle stars around logo */
+.logo-wrap::before{
+  content:'✦';position:absolute;top:-10px;left:-18px;
+  font-size:1.1rem;color:#f97316;
+  animation:starSpin 3s ease-in-out infinite;
+  opacity:.9;
+}
+.logo-wrap::after{
+  content:'✦';position:absolute;bottom:-6px;right:-16px;
+  font-size:.8rem;color:#ec4899;
+  animation:starSpin 3s ease-in-out infinite reverse;
+  opacity:.9;
+}
+
+.logo-sub{
+  display:block;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.78rem;font-weight:700;
+  letter-spacing:4px;text-transform:uppercase;
+  background:var(--grad);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-top:6px;
+  animation:fadeUp .8s .3s ease both;
+}
+
+.tagline{
+  margin-top:16px;font-size:.88rem;color:var(--muted);
+  letter-spacing:.5px;font-weight:500;
+  animation:fadeUp .7s .4s ease both;
+}
+
+/* Pills below tagline */
+.header-pills{
+  display:flex;justify-content:center;gap:8px;flex-wrap:wrap;
+  margin-top:14px;
+  animation:fadeUp .7s .55s ease both;
+}
+.h-pill{
+  padding:4px 14px;border-radius:99px;font-size:.73rem;font-weight:700;letter-spacing:.5px;
+  border:1.5px solid transparent;
+  background:var(--subtle);color:var(--v1);
+  border-color:var(--accent-border);
+}
+
+/* ── Screens ── */
+.screen{display:none;animation:fadeUp .42s cubic-bezier(.22,1,.36,1) both;}
+.screen.active{display:block;}
+
+.label{
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.7rem;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── Topic grid ── */
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:11px;margin-bottom:28px;}
+.topic-card{
+  background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);
+  padding:20px 12px 17px;text-align:center;cursor:pointer;
+  transition:border-color .2s,transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s,background .2s;
+  user-select:none;box-shadow:var(--sh-sm);
+  position:relative;overflow:hidden;
+}
+.topic-card::after{
+  content:'';position:absolute;inset:0;
+  background:var(--grad);opacity:0;transition:opacity .2s;border-radius:inherit;
+}
+.topic-card:hover{transform:translateY(-5px) scale(1.02);border-color:var(--border-hover);box-shadow:var(--sh-hover);}
+.topic-card.selected{border-color:var(--v1);background:var(--accent-light);box-shadow:0 0 0 3px var(--accent-border),var(--sh);}
+.topic-card.selected::after{opacity:.04;}
+.topic-icon{font-size:2rem;margin-bottom:10px;display:block;animation:none;position:relative;z-index:1;transition:transform .2s;}
+.topic-card:hover .topic-icon{transform:scale(1.2) rotate(-5deg);}
+.topic-name{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.82rem;color:var(--text);line-height:1.3;position:relative;z-index:1;}
+.topic-count{font-size:.7rem;color:var(--muted);margin-top:3px;position:relative;z-index:1;}
+
+/* ── Difficulty ── */
+.diff-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;}
+.diff-btn{
+  flex:1;min-width:80px;padding:10px 8px;border-radius:var(--rs);
+  border:1.5px solid var(--border);background:var(--card);color:var(--muted);
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.75rem;
+  letter-spacing:1px;text-transform:uppercase;cursor:pointer;
+  transition:all .2s;box-shadow:var(--sh-sm);
+}
+.diff-btn:hover{border-color:var(--border-hover);color:var(--text);transform:translateY(-2px);box-shadow:var(--sh);}
+.diff-btn.active{border-color:var(--v1);background:var(--accent-light);color:var(--v1);box-shadow:0 0 0 2.5px var(--accent-border);}
+
+/* ── Q count ── */
+.qcount-row{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap;}
+.qcount-btn{
+  padding:8px 20px;border-radius:var(--rs);border:1.5px solid var(--border);
+  background:var(--card);color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:700;font-size:.8rem;cursor:pointer;transition:all .2s;box-shadow:var(--sh-sm);
+}
+.qcount-btn:hover{border-color:var(--border-hover);color:var(--text);transform:translateY(-2px);box-shadow:var(--sh);}
+.qcount-btn.active{border-color:var(--v3);background:rgba(236,72,153,.07);color:var(--v3);box-shadow:0 0 0 2.5px rgba(236,72,153,.2);}
+
+/* ── Buttons ── */
+.btn-primary{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:16px 28px;border-radius:var(--r);border:none;
+  background:var(--grad);background-size:200% auto;
+  color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:1rem;
+  cursor:pointer;position:relative;overflow:hidden;
+  box-shadow:0 4px 20px rgba(124,58,237,.4);
+  transition:transform .2s,box-shadow .2s,opacity .2s,background-position .4s;
+}
+.btn-primary::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,0));
+  pointer-events:none;
+}
+.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 32px rgba(124,58,237,.5);background-position:right center;}
+.btn-primary:active:not(:disabled){transform:translateY(0);}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+.btn-secondary{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 22px;border-radius:var(--rs);border:1.5px solid var(--border);
+  background:var(--card);color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:600;font-size:.87rem;cursor:pointer;transition:all .2s;box-shadow:var(--sh-sm);
+}
+.btn-secondary:hover{border-color:var(--v1);color:var(--v1);transform:translateY(-1px);box-shadow:var(--sh);}
+
+/* ── Progress ── */
+.progress-wrap{background:var(--border);border-radius:99px;height:6px;margin-bottom:24px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.06);}
+.progress-fill{height:100%;border-radius:99px;background:var(--grad);background-size:200% auto;transition:width .45s cubic-bezier(.4,0,.2,1);animation:shimmer 3s linear infinite;}
+
+/* ── Quiz header ── */
+.quiz-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:10px;flex-wrap:wrap;}
+.q-counter{font-family:'Plus Jakarta Sans',sans-serif;font-size:.8rem;font-weight:600;color:var(--muted);}
+.q-counter span{color:var(--text);font-weight:800;}
+.score-live{
+  display:flex;align-items:center;gap:5px;
+  background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(236,72,153,.07));
+  border:1.5px solid var(--accent-border);
+  border-radius:99px;padding:4px 13px;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.76rem;font-weight:700;color:var(--v1);
+}
+.topic-badge{
+  background:var(--subtle);border:1.5px solid var(--accent-border);
+  border-radius:99px;padding:4px 12px;font-size:.74rem;font-weight:700;color:var(--v2);
+}
+
+/* ── Timer ── */
+.timer-wrap{display:flex;align-items:center;justify-content:center;margin-bottom:20px;}
+.timer-ring{position:relative;width:56px;height:56px;}
+.timer-ring svg{transform:rotate(-90deg);}
+.timer-ring circle{fill:none;stroke:var(--border);stroke-width:4;}
+.timer-ring .arc{
+  stroke:url(#timerGrad);stroke-linecap:round;
+  stroke-dasharray:138.23;stroke-dashoffset:0;
+  transition:stroke-dashoffset .9s linear,stroke .5s;
+}
+.timer-ring .arc.warning{stroke:var(--wrong);}
+.timer-num{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1rem;color:var(--text);
+}
+
+/* ── Question card ── */
+.question-card{
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--r);padding:28px 26px 24px;margin-bottom:16px;
+  position:relative;overflow:hidden;box-shadow:var(--sh);
+}
+.question-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--grad);background-size:200% auto;animation:shimmer 3s linear infinite;
+}
+.question-text{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(1rem,2.5vw,1.2rem);font-weight:700;line-height:1.6;color:var(--text);
+}
+
+/* ── Options ── */
+.options-list{display:flex;flex-direction:column;gap:10px;}
+.option-btn{
+  display:flex;align-items:center;gap:13px;width:100%;
+  padding:13px 16px;border-radius:var(--rs);border:1.5px solid var(--border);
+  background:var(--card);color:var(--text);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.93rem;font-weight:500;
+  text-align:left;cursor:pointer;
+  transition:border-color .18s,background .18s,transform .2s cubic-bezier(.22,1,.36,1),box-shadow .18s;
+  box-shadow:var(--sh-sm);
+}
+.option-btn:hover:not(:disabled){
+  border-color:var(--v1);
+  background:var(--accent-light);
+  transform:translateX(5px);
+  box-shadow:var(--sh);
+}
+.option-letter{
+  display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:8px;
+  background:var(--subtle);border:1.5px solid var(--border);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:.75rem;font-weight:800;
+  color:var(--muted);flex-shrink:0;transition:all .18s;
+}
+.option-btn:hover:not(:disabled) .option-letter{
+  background:var(--grad);border-color:transparent;color:#fff;
+}
+.option-btn.correct{border-color:var(--correct-border);background:var(--correct-bg);cursor:default;transform:translateX(5px);}
+.option-btn.correct .option-letter{background:var(--correct);border-color:var(--correct);color:#fff;}
+.option-btn.wrong{border-color:var(--wrong-border);background:var(--wrong-bg);cursor:default;}
+.option-btn.wrong .option-letter{background:var(--wrong);border-color:var(--wrong);color:#fff;}
+.option-btn:disabled{cursor:default;}
+
+/* ── Feedback ── */
+.feedback{
+  text-align:center;padding:11px 18px;border-radius:var(--rs);
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.88rem;
+  margin-bottom:16px;animation:popIn .3s cubic-bezier(.22,1,.36,1) both;
+}
+.feedback.correct{background:var(--correct-bg);color:var(--correct);border:1.5px solid var(--correct-border);}
+.feedback.wrong{background:var(--wrong-bg);color:var(--wrong);border:1.5px solid var(--wrong-border);}
+
+/* ── Result card ── */
+.result-card{
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--r);padding:44px 32px;text-align:center;
+  position:relative;overflow:hidden;margin-bottom:20px;box-shadow:var(--sh);
+}
+.result-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:4px;
+  background:var(--grad2);background-size:200% auto;animation:shimmer 3s linear infinite;
+}
+/* Confetti dots behind result card */
+.result-card::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(circle,rgba(168,85,247,.08) 1px,transparent 1px),
+    radial-gradient(circle,rgba(236,72,153,.06) 1px,transparent 1px);
+  background-size:28px 28px,19px 19px;
+  background-position:0 0,14px 14px;
+}
+.result-emoji{font-size:4rem;margin-bottom:14px;display:block;animation:bounceIn .7s cubic-bezier(.22,1,.36,1) both;}
+.result-title{
+  font-family:'Righteous',cursive;font-size:2rem;margin-bottom:6px;
+  background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background-size:200% auto;animation:shimmer 4s linear infinite;
+}
+.result-topic{color:var(--muted);font-size:.88rem;margin-bottom:28px;font-weight:500;}
+.score-display{
+  display:inline-flex;align-items:baseline;gap:6px;
+  background:var(--accent-light);border:2px solid var(--accent-border);
+  border-radius:var(--r);padding:14px 36px;margin-bottom:24px;
+}
+.score-big{
+  font-family:'Righteous',cursive;font-size:3.6rem;
+  background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background-size:200% auto;animation:shimmer 4s linear infinite;line-height:1;
+}
+.score-total{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.15rem;color:var(--muted);font-weight:600;}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;}
+.stat-box{background:var(--subtle);border:1.5px solid var(--border);border-radius:var(--rs);padding:16px 8px;text-align:center;transition:transform .2s;animation:fadeUp .5s ease both;}
+.stat-box:hover{transform:translateY(-2px);}
+.stat-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.5rem;font-weight:800;color:var(--text);display:block;}
+.stat-val.green{color:var(--correct);}
+.stat-val.red{color:var(--wrong);}
+.stat-label{font-size:.68rem;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-top:4px;display:block;font-weight:700;}
+.result-actions{display:flex;gap:10px;flex-direction:column;}
+@media(min-width:480px){.result-actions{flex-direction:row;}}
+
+/* ── Review ── */
+.review-wrap{margin-top:8px;}
+.review-item{
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--rs);padding:16px 18px;margin-bottom:10px;
+  box-shadow:var(--sh-sm);transition:transform .2s,box-shadow .2s;
+  animation:fadeUp .35s ease both;
+}
+.review-item:hover{transform:translateX(3px);box-shadow:var(--sh);}
+.review-item.r-correct{border-left:3px solid var(--correct);}
+.review-item.r-wrong{border-left:3px solid var(--wrong);}
+.review-q{font-weight:600;margin-bottom:8px;font-size:.88rem;color:var(--text);}
+.review-ans{font-size:.8rem;display:flex;gap:7px;align-items:center;flex-wrap:wrap;color:var(--muted);}
+.tag{padding:3px 10px;border-radius:99px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.69rem;font-weight:700;letter-spacing:.3px;}
+.tag-correct{background:var(--correct-bg);color:var(--correct);border:1px solid var(--correct-border);}
+.tag-wrong{background:var(--wrong-bg);color:var(--wrong);border:1px solid var(--wrong-border);}
+.tag-answer{background:var(--accent-light);color:var(--v1);border:1px solid var(--accent-border);}
+
+/* ══════════════════════════════
+   ANIMATIONS
+══════════════════════════════ */
+@keyframes shimmer{
+  0%{background-position:0% center}
+  100%{background-position:200% center}
+}
+@keyframes heroIn{
+  0%{opacity:0;transform:translateY(-30px) scale(.96)}
+  100%{opacity:1;transform:none}
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes bounceIn{0%{transform:scale(.4) rotate(-10deg);opacity:0}60%{transform:scale(1.2) rotate(3deg)}80%{transform:scale(.95)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes orbFloat1{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,30px)}}
+@keyframes orbFloat2{0%,100%{transform:translate(0,0)}50%{transform:translate(-35px,-25px)}}
+@keyframes starSpin{0%,100%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.3)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.6}}
+
+.hidden{display:none!important}
+.mt16{margin-top:16px}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="bg-grid"></div>
+<div id="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-wrap">
+      <span class="logo">QuizVerse</span>
+    </div>
+    <span class="logo-sub">The Ultimate Knowledge Challenge</span>
+    <p class="tagline">Pick a topic · Beat the clock · Own the leaderboard</p>
+    <div class="header-pills">
+      <span class="h-pill">🎯 10 Topics</span>
+      <span class="h-pill">⚡ 20s Timer</span>
+      <span class="h-pill">🏆 Score Tracking</span>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: Topic Selection -->
+  <div id="screen-topic" class="screen active">
+    <p class="label">Choose Your Topic</p>
+    <div class="topic-grid" id="topicGrid"></div>
+
+    <p class="label">Difficulty</p>
+    <div class="diff-row">
+      <button class="diff-btn active" data-diff="all">All Levels</button>
+      <button class="diff-btn" data-diff="easy">Easy</button>
+      <button class="diff-btn" data-diff="medium">Medium</button>
+      <button class="diff-btn" data-diff="hard">Hard</button>
+    </div>
+
+    <p class="label">Number of Questions</p>
+    <div class="qcount-row">
+      <button class="qcount-btn active" data-n="5">5</button>
+      <button class="qcount-btn" data-n="10">10</button>
+      <button class="qcount-btn" data-n="15">15</button>
+      <button class="qcount-btn" data-n="20">20</button>
+    </div>
+
+    <button class="btn-primary" id="startBtn" disabled>
+      <span>🚀</span> Start Quiz
+    </button>
+  </div>
+
+  <!-- SCREEN 2: Quiz -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <span class="q-counter">Question <span id="qNum">1</span> / <span id="qTotal">5</span></span>
+      <span class="topic-badge" id="activeTopic">—</span>
+      <span class="score-live">⚡ <span id="liveScore">0</span></span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="timer-wrap">
+      <div class="timer-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <defs>
+            <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+          </defs>
+          <circle cx="26" cy="26" r="22"/>
+          <circle class="arc" id="timerArc" cx="26" cy="26" r="22"/>
+        </svg>
+        <div class="timer-num" id="timerNum">20</div>
+      </div>
+    </div>
+    <div class="question-card">
+      <p class="question-text" id="questionText">Loading…</p>
+    </div>
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="options-list" id="optionsList"></div>
+    <div class="mt16">
+      <button class="btn-secondary" id="skipBtn">Skip →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: Results -->
+  <div id="screen-result" class="screen">
+    <div class="result-card">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <h2 class="result-title" id="resultTitle">Well Done!</h2>
+      <p class="result-topic" id="resultTopic">—</p>
+      <div class="score-display">
+        <span class="score-big" id="scoreBig">0</span>
+        <span class="score-total" id="scoreTotal">/ 0</span>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box"><span class="stat-val green" id="statCorrect">0</span><span class="stat-label">Correct</span></div>
+        <div class="stat-box"><span class="stat-val red"   id="statWrong">0</span><span class="stat-label">Wrong</span></div>
+        <div class="stat-box"><span class="stat-val"       id="statPercent">0%</span><span class="stat-label">Score</span></div>
+      </div>
+      <div class="result-actions">
+        <button class="btn-primary"   id="retryBtn">🔄 Play Again (Same Topic)</button>
+        <button class="btn-secondary" id="newTopicBtn">🗂 New Topic</button>
+      </div>
+    </div>
+    <p class="label mt16">Review Answers</p>
+    <div id="reviewList" class="review-wrap"></div>
+  </div>
+
+</div>
+
+<script>
+// ── Question Bank ──────────────────────────────────────────
+const TOPICS = [
+  {id:'geography',  name:'Geography',    icon:'🌍'},
+  {id:'science',    name:'Science',      icon:'🔬'},
+  {id:'history',    name:'History',      icon:'📜'},
+  {id:'technology', name:'Technology',   icon:'💻'},
+  {id:'sports',     name:'Sports',       icon:'⚽'},
+  {id:'movies',     name:'Movies & TV',  icon:'🎬'},
+  {id:'maths',      name:'Mathematics',  icon:'🔢'},
+  {id:'literature', name:'Literature',   icon:'📚'},
+  {id:'nature',     name:'Nature',       icon:'🌿'},
+  {id:'space',      name:'Space',        icon:'🚀'},
+];
+
+const QUESTIONS = {
+geography:[
+  {q:"What is the capital of France?",                       o:["Berlin","Madrid","Paris","Rome"],                                    a:"Paris",            d:"easy"},
+  {q:"Which country is called the Land of the Rising Sun?",  o:["China","India","Japan","South Korea"],                              a:"Japan",            d:"easy"},
+  {q:"What is the longest river in the world?",              o:["Amazon","Nile","Yangtze","Mississippi"],                            a:"Nile",             d:"easy"},
+  {q:"Which country has the most natural lakes?",            o:["Russia","USA","Canada","Brazil"],                                   a:"Canada",           d:"medium"},
+  {q:"What is the capital of Australia?",                    o:["Sydney","Melbourne","Canberra","Brisbane"],                         a:"Canberra",         d:"medium"},
+  {q:"Which desert is the largest in the world?",            o:["Sahara","Gobi","Arabian","Antarctic"],                              a:"Antarctic",        d:"medium"},
+  {q:"In which country is the Atacama Desert?",              o:["Peru","Bolivia","Chile","Argentina"],                               a:"Chile",            d:"medium"},
+  {q:"What is the smallest country in the world?",           o:["Monaco","San Marino","Vatican City","Liechtenstein"],               a:"Vatican City",     d:"easy"},
+  {q:"Which mountain range separates Europe and Asia?",      o:["Alps","Himalayas","Urals","Andes"],                                 a:"Urals",            d:"hard"},
+  {q:"Which African country has the most pyramids?",         o:["Egypt","Sudan","Ethiopia","Libya"],                                 a:"Sudan",            d:"hard"},
+  {q:"What is the capital of Canada?",                       o:["Toronto","Ottawa","Vancouver","Montreal"],                          a:"Ottawa",           d:"easy"},
+  {q:"Which ocean is the largest?",                          o:["Atlantic","Indian","Arctic","Pacific"],                             a:"Pacific",          d:"easy"},
+],
+science:[
+  {q:"What is the chemical symbol for water?",               o:["H2O","O2","CO2","HO2"],                                            a:"H2O",              d:"easy"},
+  {q:"Which planet is closest to the Sun?",                  o:["Venus","Earth","Mars","Mercury"],                                   a:"Mercury",          d:"easy"},
+  {q:"What is the powerhouse of the cell?",                  o:["Nucleus","Ribosome","Mitochondria","Vacuole"],                      a:"Mitochondria",     d:"easy"},
+  {q:"What gas do plants absorb from the air?",              o:["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"],                    a:"Carbon Dioxide",   d:"easy"},
+  {q:"What is the atomic number of Carbon?",                 o:["6","8","12","14"],                                                  a:"6",                d:"medium"},
+  {q:"What is the speed of light (approx)?",                 o:["3×10⁸ m/s","3×10⁶ m/s","3×10⁵ km/h","1×10⁸ m/s"],                a:"3×10⁸ m/s",        d:"medium"},
+  {q:"What is Newton's second law?",                         o:["F = mv","F = ma","E = mc²","P = mv"],                               a:"F = ma",           d:"medium"},
+  {q:"Which element has the symbol Au?",                     o:["Silver","Aluminium","Gold","Arsenic"],                              a:"Gold",             d:"medium"},
+  {q:"How many chromosomes does a human cell have?",         o:["23","44","46","48"],                                                a:"46",               d:"hard"},
+  {q:"What is the pH of pure water?",                        o:["5","6","7","8"],                                                    a:"7",                d:"easy"},
+  {q:"By what process do plants make food?",                 o:["Respiration","Photosynthesis","Digestion","Fermentation"],          a:"Photosynthesis",   d:"easy"},
+  {q:"Which particle has no electric charge?",               o:["Proton","Electron","Neutron","Positron"],                           a:"Neutron",          d:"medium"},
+],
+history:[
+  {q:"In what year did World War II end?",                   o:["1943","1944","1945","1946"],                                        a:"1945",             d:"easy"},
+  {q:"Who was the first President of the USA?",              o:["Thomas Jefferson","Abraham Lincoln","George Washington","John Adams"],a:"George Washington",d:"easy"},
+  {q:"The Berlin Wall fell in which year?",                  o:["1987","1988","1989","1990"],                                        a:"1989",             d:"medium"},
+  {q:"Which empire was ruled by Julius Caesar?",             o:["Greek","Ottoman","Roman","Byzantine"],                              a:"Roman",            d:"easy"},
+  {q:"Who was the first woman to win a Nobel Prize?",        o:["Rosalind Franklin","Ada Lovelace","Marie Curie","Florence Nightingale"],a:"Marie Curie",  d:"medium"},
+  {q:"The French Revolution began in which year?",           o:["1776","1789","1799","1804"],                                        a:"1789",             d:"medium"},
+  {q:"Who led India's independence movement?",               o:["Nehru","Subhas Chandra Bose","Mahatma Gandhi","Ambedkar"],          a:"Mahatma Gandhi",   d:"easy"},
+  {q:"The Magna Carta was signed in which year?",            o:["1066","1215","1348","1450"],                                        a:"1215",             d:"hard"},
+  {q:"Which country was first to give women the vote?",      o:["USA","UK","New Zealand","France"],                                  a:"New Zealand",      d:"hard"},
+  {q:"Who invented the telephone?",                          o:["Thomas Edison","Nikola Tesla","Alexander Graham Bell","Guglielmo Marconi"],a:"Alexander Graham Bell",d:"easy"},
+  {q:"Which civilization built Machu Picchu?",               o:["Aztec","Maya","Inca","Olmec"],                                      a:"Inca",             d:"medium"},
+  {q:"Who was the last pharaoh of ancient Egypt?",           o:["Nefertiti","Cleopatra VII","Ramesses II","Tutankhamun"],            a:"Cleopatra VII",    d:"hard"},
+],
+technology:[
+  {q:"What does HTTP stand for?",                            o:["HyperText Transfer Protocol","High-Tech Text Protocol","HyperText Transport Process","Home Transfer Text Protocol"],a:"HyperText Transfer Protocol",d:"easy"},
+  {q:"Who co-founded Apple Inc.?",                           o:["Bill Gates","Elon Musk","Steve Jobs","Jeff Bezos"],                 a:"Steve Jobs",       d:"easy"},
+  {q:"What language is used for web styling?",               o:["HTML","JavaScript","CSS","Python"],                                 a:"CSS",              d:"easy"},
+  {q:"What does CPU stand for?",                             o:["Central Process Unit","Central Processing Unit","Computer Personal Unit","Core Processing Unit"],a:"Central Processing Unit",d:"easy"},
+  {q:"What is the binary of 10?",                            o:["0101","1000","1010","0110"],                                        a:"1010",             d:"medium"},
+  {q:"Which company developed Android OS?",                  o:["Apple","Microsoft","Google","Samsung"],                             a:"Google",           d:"easy"},
+  {q:"What year was the first iPhone released?",             o:["2005","2006","2007","2008"],                                        a:"2007",             d:"medium"},
+  {q:"What does SQL stand for?",                             o:["Structured Query Language","Simple Query Logic","Standard Query List","Sequential Query Language"],a:"Structured Query Language",d:"medium"},
+  {q:"Which sorting algorithm has O(n log n) average?",      o:["Bubble Sort","Selection Sort","Merge Sort","Insertion Sort"],       a:"Merge Sort",       d:"hard"},
+  {q:"What is the default port for HTTPS?",                  o:["80","8080","443","22"],                                             a:"443",              d:"hard"},
+  {q:"What does RAM stand for?",                             o:["Read Access Memory","Random Access Memory","Rapid Action Memory","Run Access Module"],a:"Random Access Memory",d:"easy"},
+  {q:"Which programming language is known as the backbone of the web?",o:["Python","Java","JavaScript","Ruby"],                      a:"JavaScript",       d:"easy"},
+],
+sports:[
+  {q:"How many players are on a soccer team on the field?",  o:["9","10","11","12"],                                                 a:"11",               d:"easy"},
+  {q:"Which country won the 2022 FIFA World Cup?",           o:["Brazil","France","Germany","Argentina"],                            a:"Argentina",        d:"easy"},
+  {q:"In which sport is a birdie a score term?",             o:["Tennis","Golf","Cricket","Badminton"],                              a:"Golf",             d:"easy"},
+  {q:"How many rings are on the Olympic flag?",              o:["4","5","6","7"],                                                    a:"5",                d:"easy"},
+  {q:"Which country has won the most Olympic gold medals?",  o:["Russia","China","UK","USA"],                                        a:"USA",              d:"medium"},
+  {q:"How long is a standard marathon in km?",               o:["40.2","42.195","41.5","43.0"],                                      a:"42.195",           d:"medium"},
+  {q:"In tennis, what score follows deuce?",                 o:["Set point","Advantage","Match point","Tie-break"],                  a:"Advantage",        d:"easy"},
+  {q:"Which sport uses a shuttlecock?",                      o:["Tennis","Squash","Badminton","Volleyball"],                         a:"Badminton",        d:"easy"},
+  {q:"How many points is a try worth in rugby union?",       o:["3","4","5","6"],                                                    a:"5",                d:"medium"},
+  {q:"Who holds the record for most Olympic gold medals?",   o:["Usain Bolt","Carl Lewis","Michael Phelps","Simone Biles"],          a:"Michael Phelps",   d:"medium"},
+  {q:"How many points is a slam dunk worth in basketball?",  o:["1","2","3","4"],                                                    a:"2",                d:"easy"},
+  {q:"Which country invented cricket?",                      o:["Australia","India","South Africa","England"],                       a:"England",          d:"easy"},
+],
+movies:[
+  {q:"Who directed Inception (2010)?",                       o:["Steven Spielberg","Christopher Nolan","James Cameron","Ridley Scott"],a:"Christopher Nolan",d:"easy"},
+  {q:"What is the highest-grossing film of all time?",       o:["Titanic","Avengers: Endgame","Avatar","The Lion King"],             a:"Avatar",           d:"medium"},
+  {q:"Who played Iron Man in the MCU?",                      o:["Chris Evans","Chris Hemsworth","Robert Downey Jr.","Mark Ruffalo"], a:"Robert Downey Jr.",d:"easy"},
+  {q:"Which movie features the line I'll be back?",          o:["RoboCop","The Terminator","Predator","Die Hard"],                   a:"The Terminator",   d:"easy"},
+  {q:"Which studio produced The Lion King (1994)?",          o:["Pixar","DreamWorks","Disney","Universal"],                          a:"Disney",           d:"easy"},
+  {q:"Breaking Bad is set in which US state?",               o:["Texas","Arizona","New Mexico","Colorado"],                          a:"New Mexico",       d:"medium"},
+  {q:"Who played Jack Dawson in Titanic?",                   o:["Brad Pitt","Matt Damon","Leonardo DiCaprio","Tom Hanks"],           a:"Leonardo DiCaprio",d:"easy"},
+  {q:"Which film features the song Let It Go?",              o:["Brave","Moana","Frozen","Tangled"],                                 a:"Frozen",           d:"easy"},
+  {q:"What is the villain's name in The Lion King?",         o:["Zira","Scar","Banzai","Ed"],                                        a:"Scar",             d:"easy"},
+  {q:"In which film does a character shout You shall not pass?",o:["The Hobbit","Harry Potter","Narnia","The Lord of the Rings"],    a:"The Lord of the Rings",d:"easy"},
+  {q:"Which actor plays Forrest Gump?",                      o:["Tom Hanks","Tom Cruise","Brad Pitt","Robin Williams"],              a:"Tom Hanks",        d:"easy"},
+  {q:"What year was the original Star Wars released?",        o:["1975","1977","1979","1981"],                                       a:"1977",             d:"medium"},
+],
+maths:[
+  {q:"What is the value of pi to 2 decimal places?",         o:["3.12","3.14","3.16","3.41"],                                        a:"3.14",             d:"easy"},
+  {q:"What is 12 multiplied by 13?",                         o:["144","154","156","162"],                                            a:"156",              d:"easy"},
+  {q:"What is the square root of 144?",                      o:["11","12","13","14"],                                                a:"12",               d:"easy"},
+  {q:"How many sides does a heptagon have?",                  o:["6","7","8","9"],                                                   a:"7",                d:"easy"},
+  {q:"What is 15% of 200?",                                  o:["25","30","35","40"],                                                a:"30",               d:"medium"},
+  {q:"If 3x equals 21, what is x?",                          o:["5","6","7","8"],                                                    a:"7",                d:"easy"},
+  {q:"What is the sum of angles in a triangle?",             o:["90°","120°","180°","360°"],                                         a:"180°",             d:"easy"},
+  {q:"What is 2 to the power of 10?",                        o:["512","1024","2048","256"],                                          a:"1024",             d:"medium"},
+  {q:"What is the derivative of x squared?",                 o:["x","2x","x²","2"],                                                  a:"2x",               d:"medium"},
+  {q:"What is the probability of flipping two heads in a row?",o:["1/2","1/3","1/4","1/6"],                                          a:"1/4",              d:"medium"},
+  {q:"What is 0 factorial?",                                 o:["0","1","undefined","infinity"],                                     a:"1",                d:"hard"},
+  {q:"What is the next prime number after 13?",              o:["14","15","17","19"],                                                a:"17",               d:"medium"},
+],
+literature:[
+  {q:"Who wrote Pride and Prejudice?",                       o:["Charlotte Brontë","Jane Austen","Emily Brontë","George Eliot"],     a:"Jane Austen",      d:"easy"},
+  {q:"Who wrote 1984?",                                      o:["Aldous Huxley","George Orwell","Ray Bradbury","H.G. Wells"],        a:"George Orwell",    d:"easy"},
+  {q:"Who wrote The Great Gatsby?",                          o:["Ernest Hemingway","F. Scott Fitzgerald","John Steinbeck","William Faulkner"],a:"F. Scott Fitzgerald",d:"easy"},
+  {q:"To be or not to be is from which play?",               o:["Macbeth","Othello","Hamlet","King Lear"],                           a:"Hamlet",           d:"easy"},
+  {q:"Who wrote Don Quixote?",                               o:["Miguel de Cervantes","Gabriel García Márquez","Pablo Neruda","Jorge Luis Borges"],a:"Miguel de Cervantes",d:"medium"},
+  {q:"What is the subtitle of Frankenstein?",                o:["The Modern Prometheus","The New Adam","Birth of Horror","The Electric Man"],a:"The Modern Prometheus",d:"hard"},
+  {q:"Which author created Sherlock Holmes?",                o:["Agatha Christie","Edgar Allan Poe","Arthur Conan Doyle","G.K. Chesterton"],a:"Arthur Conan Doyle",d:"easy"},
+  {q:"Animal Farm is an allegory for which event?",          o:["World War I","The French Revolution","The Russian Revolution","The Cold War"],a:"The Russian Revolution",d:"medium"},
+  {q:"Who wrote The Alchemist?",                             o:["Gabriel García Márquez","Isabel Allende","Paulo Coelho","Jorge Amado"],a:"Paulo Coelho",   d:"easy"},
+  {q:"Who wrote Harry Potter?",                              o:["J.R.R. Tolkien","J.K. Rowling","George R.R. Martin","Suzanne Collins"],a:"J.K. Rowling",  d:"easy"},
+  {q:"In which country is Crime and Punishment set?",        o:["France","Germany","Poland","Russia"],                                a:"Russia",           d:"medium"},
+  {q:"Who wrote the Odyssey?",                               o:["Plato","Aristotle","Virgil","Homer"],                                a:"Homer",            d:"medium"},
+],
+nature:[
+  {q:"What is the fastest land animal?",                     o:["Lion","Leopard","Cheetah","Pronghorn"],                             a:"Cheetah",          d:"easy"},
+  {q:"How many hearts does an octopus have?",                o:["1","2","3","4"],                                                    a:"3",                d:"medium"},
+  {q:"What gas makes up most of Earth's atmosphere?",        o:["Oxygen","Argon","Carbon Dioxide","Nitrogen"],                       a:"Nitrogen",         d:"medium"},
+  {q:"What is the largest mammal?",                          o:["African Elephant","Blue Whale","Giant Squid","Sperm Whale"],        a:"Blue Whale",       d:"easy"},
+  {q:"How many legs does a spider have?",                    o:["6","8","10","12"],                                                  a:"8",                d:"easy"},
+  {q:"What do bees collect to make honey?",                  o:["Dew","Pollen","Nectar","Sap"],                                      a:"Nectar",           d:"easy"},
+  {q:"What is the world's tallest tree species?",            o:["Giant Sequoia","Coast Redwood","Douglas Fir","Sitka Spruce"],       a:"Coast Redwood",    d:"hard"},
+  {q:"Which bird has the largest wingspan?",                 o:["Bald Eagle","Andean Condor","Wandering Albatross","Great Bustard"], a:"Wandering Albatross",d:"medium"},
+  {q:"How long is an elephant's gestation period?",          o:["12 months","18 months","22 months","30 months"],                   a:"22 months",        d:"hard"},
+  {q:"What is a group of lions called?",                     o:["Pack","Herd","Pride","Flock"],                                      a:"Pride",            d:"easy"},
+  {q:"Which animal has the longest lifespan?",               o:["Giant Tortoise","Bowhead Whale","Greenland Shark","Koi Fish"],      a:"Greenland Shark",  d:"hard"},
+  {q:"How many stomachs does a cow have?",                   o:["1","2","3","4"],                                                    a:"4",                d:"medium"},
+],
+space:[
+  {q:"What is the largest planet in our solar system?",      o:["Earth","Mars","Jupiter","Saturn"],                                  a:"Jupiter",          d:"easy"},
+  {q:"How many planets are in our solar system?",            o:["7","8","9","10"],                                                   a:"8",                d:"easy"},
+  {q:"What is the closest star to Earth?",                   o:["Sirius","Betelgeuse","Proxima Centauri","Vega"],                    a:"Proxima Centauri", d:"medium"},
+  {q:"What year did humans first land on the Moon?",         o:["1965","1967","1969","1972"],                                        a:"1969",             d:"easy"},
+  {q:"What is a light-year?",                                o:["Time for light to reach Moon","Distance light travels in a year","Speed of light per year","Brightness of a star"],a:"Distance light travels in a year",d:"easy"},
+  {q:"Which planet has the most moons?",                     o:["Jupiter","Saturn","Uranus","Neptune"],                              a:"Saturn",           d:"medium"},
+  {q:"What is the name of our galaxy?",                      o:["Andromeda","Triangulum","Milky Way","Whirlpool"],                   a:"Milky Way",        d:"easy"},
+  {q:"What was the first artificial satellite?",             o:["Explorer 1","Vostok","Sputnik","Apollo"],                           a:"Sputnik",          d:"medium"},
+  {q:"What is a pulsar?",                                    o:["A type of black hole","A rotating neutron star","A dying red giant","A comet's tail"],a:"A rotating neutron star",d:"hard"},
+  {q:"What causes a solar eclipse?",                         o:["Earth blocks Sun","Moon blocks Sun","Mars blocks Sun","Sun flares"],a:"Moon blocks Sun",  d:"easy"},
+  {q:"What is the name of the force that keeps planets in orbit?",o:["Magnetism","Gravity","Centrifugal force","Nuclear force"],    a:"Gravity",          d:"easy"},
+  {q:"Which planet is known as the Red Planet?",             o:["Venus","Saturn","Mars","Jupiter"],                                  a:"Mars",             d:"easy"},
+],
+};
+
+// ── State ──────────────────────────────────────────────────
+const state = {
+  selectedTopic:null, difficulty:'all', numQuestions:5,
+  questions:[], current:0, score:0, answers:[],
+  timer:null, timeLeft:20, answered:false,
+};
+
+// ── Helpers ────────────────────────────────────────────────
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);
+  el.classList.add('active');
+  el.style.animation='none';el.offsetHeight;el.style.animation='';
+}
+
+// ── Build topic grid ───────────────────────────────────────
+function buildTopicGrid(){
+  const grid=document.getElementById('topicGrid');
+  TOPICS.forEach(t=>{
+    const count=QUESTIONS[t.id]?.length||0;
+    const card=document.createElement('div');
+    card.className='topic-card';card.dataset.id=t.id;
+    card.innerHTML=`<div class="topic-icon">${t.icon}</div><div class="topic-name">${t.name}</div><div class="topic-count">${count} questions</div>`;
+    card.addEventListener('click',()=>{
+      document.querySelectorAll('.topic-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.selectedTopic=t.id;
+      document.getElementById('startBtn').disabled=false;
+    });
+    grid.appendChild(card);
+  });
+}
+
+// ── Difficulty & Q count ───────────────────────────────────
+document.querySelectorAll('.diff-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); state.difficulty=btn.dataset.diff;
+}));
+document.querySelectorAll('.qcount-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.qcount-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); state.numQuestions=parseInt(btn.dataset.n);
+}));
+
+// ── Start ──────────────────────────────────────────────────
+document.getElementById('startBtn').addEventListener('click',startQuiz);
+function startQuiz(){
+  let pool=QUESTIONS[state.selectedTopic]||[];
+  let filtered=state.difficulty==='all'?pool:pool.filter(q=>q.d===state.difficulty);
+  if(!filtered.length) filtered=pool;
+  state.questions=shuffle(filtered).slice(0,state.numQuestions).map(q=>({...q,o:shuffle(q.o)}));
+  state.current=0; state.score=0; state.answers=[];
+  const topic=TOPICS.find(t=>t.id===state.selectedTopic);
+  document.getElementById('activeTopic').textContent=`${topic.icon} ${topic.name}`;
+  document.getElementById('qTotal').textContent=state.questions.length;
+  document.getElementById('liveScore').textContent=0;
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+// ── Render question ────────────────────────────────────────
+function renderQuestion(){
+  state.answered=false;
+  const q=state.questions[state.current];
+  document.getElementById('qNum').textContent=state.current+1;
+  document.getElementById('progressFill').style.width=((state.current/state.questions.length)*100)+'%';
+  document.getElementById('questionText').textContent=q.q;
+  const fb=document.getElementById('feedback');
+  fb.className='feedback hidden';
+
+  const list=document.getElementById('optionsList');
+  list.innerHTML='';
+  ['A','B','C','D'].forEach((letter,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="option-letter">${letter}</span><span>${q.o[i]}</span>`;
+    btn.addEventListener('click',()=>chooseAnswer(q.o[i],btn));
+    list.appendChild(btn);
+  });
+  startTimer();
+}
+
+// ── Timer ──────────────────────────────────────────────────
+const TIMER_SECS=20;
+const CIRC=2*Math.PI*22;
+function startTimer(){
+  clearInterval(state.timer);
+  state.timeLeft=TIMER_SECS;
+  updateTimerUI(TIMER_SECS);
+  state.timer=setInterval(()=>{
+    state.timeLeft--;
+    updateTimerUI(state.timeLeft);
+    if(state.timeLeft<=0){clearInterval(state.timer);if(!state.answered)timeUp();}
+  },1000);
+}
+function updateTimerUI(t){
+  const arc=document.getElementById('timerArc');
+  arc.style.strokeDashoffset=CIRC*(1-t/TIMER_SECS);
+  arc.classList.toggle('warning',t<=7);
+  document.getElementById('timerNum').textContent=t;
+}
+function timeUp(){
+  state.answered=true;
+  const q=state.questions[state.current];
+  showFeedback(false,`⏰ Time's up! Answer: ${q.a}`);
+  highlightAnswer(null,q.a);
+  state.answers.push({q:q.q,chosen:'—',correct:q.a,isRight:false});
+  setTimeout(nextQuestion,2000);
+}
+
+// ── Answer ─────────────────────────────────────────────────
+function chooseAnswer(chosen,btn){
+  if(state.answered) return;
+  state.answered=true;
+  clearInterval(state.timer);
+  const q=state.questions[state.current];
+  const isRight=chosen===q.a;
+  if(isRight){state.score++;document.getElementById('liveScore').textContent=state.score;}
+  showFeedback(isRight,isRight?'✅ Correct!':'❌ Wrong! Correct answer: '+q.a);
+  highlightAnswer(chosen,q.a);
+  state.answers.push({q:q.q,chosen,correct:q.a,isRight});
+  setTimeout(nextQuestion,1800);
+}
+function highlightAnswer(chosen,correct){
+  document.querySelectorAll('.option-btn').forEach(btn=>{
+    btn.disabled=true;
+    const text=btn.querySelector('span:last-child').textContent;
+    if(text===correct) btn.classList.add('correct');
+    else if(text===chosen) btn.classList.add('wrong');
+  });
+}
+function showFeedback(ok,msg){
+  const fb=document.getElementById('feedback');
+  fb.textContent=msg;
+  fb.className=`feedback ${ok?'correct':'wrong'}`;
+}
+
+// ── Skip ───────────────────────────────────────────────────
+document.getElementById('skipBtn').addEventListener('click',()=>{
+  if(state.answered) return;
+  clearInterval(state.timer);state.answered=true;
+  const q=state.questions[state.current];
+  showFeedback(false,`⏭ Skipped! Answer: ${q.a}`);
+  highlightAnswer(null,q.a);
+  state.answers.push({q:q.q,chosen:'Skipped',correct:q.a,isRight:false});
+  setTimeout(nextQuestion,1800);
+});
+
+// ── Next / End ─────────────────────────────────────────────
+function nextQuestion(){
+  state.current++;
+  if(state.current>=state.questions.length) endQuiz();
+  else renderQuestion();
+}
+function endQuiz(){
+  clearInterval(state.timer);
+  document.getElementById('progressFill').style.width='100%';
+  const total=state.questions.length;
+  const pct=Math.round((state.score/total)*100);
+  let emoji,title;
+  if(pct>=90){emoji='🏆';title='Outstanding!';}
+  else if(pct>=70){emoji='🎉';title='Great Job!';}
+  else if(pct>=50){emoji='👍';title='Not Bad!';}
+  else if(pct>=30){emoji='🤔';title='Keep Practising!';}
+  else{emoji='😅';title='Better Luck Next Time!';}
+
+  document.getElementById('resultEmoji').textContent=emoji;
+  document.getElementById('resultTitle').textContent=title;
+  const topic=TOPICS.find(t=>t.id===state.selectedTopic);
+  document.getElementById('resultTopic').textContent=`${topic.icon} ${topic.name}  ·  ${state.difficulty!=='all'?state.difficulty[0].toUpperCase()+state.difficulty.slice(1):'Mixed'} difficulty`;
+  document.getElementById('scoreBig').textContent=state.score;
+  document.getElementById('scoreTotal').textContent=`/ ${total}`;
+  document.getElementById('statCorrect').textContent=state.score;
+  document.getElementById('statWrong').textContent=total-state.score;
+  document.getElementById('statPercent').textContent=pct+'%';
+
+  const rev=document.getElementById('reviewList');
+  rev.innerHTML='';
+  state.answers.forEach((ans,i)=>{
+    const div=document.createElement('div');
+    div.className=`review-item ${ans.isRight?'r-correct':'r-wrong'}`;
+    div.innerHTML=`
+      <div class="review-q"><strong>Q${i+1}.</strong> ${ans.q}</div>
+      <div class="review-ans">
+        <span class="tag ${ans.isRight?'tag-correct':'tag-wrong'}">${ans.isRight?'✓ Correct':'✗ Wrong'}</span>
+        ${!ans.isRight?`<span>Your answer: <em>${ans.chosen}</em></span><span class="tag tag-answer">✓ ${ans.correct}</span>`:''}
+      </div>`;
+    rev.appendChild(div);
+  });
+  showScreen('screen-result');
+}
+
+// ── Retry / New topic ──────────────────────────────────────
+document.getElementById('retryBtn').addEventListener('click',startQuiz);
+document.getElementById('newTopicBtn').addEventListener('click',()=>{
+  showScreen('screen-topic');
+  document.querySelectorAll('.topic-card').forEach(c=>c.classList.remove('selected'));
+  state.selectedTopic=null;
+  document.getElementById('startBtn').disabled=true;
+});
+
+// ── Init ───────────────────────────────────────────────────
+buildTopicGrid();
+</script>
+</body>
+</html>
